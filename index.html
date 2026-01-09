@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>臺灣遊蕩犬分析</title>
+    <!-- 引入外部套件資源 -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; line-height: 1.8; color: #2c3e50; background-color: #f8f9fa; margin: 0; padding: 20px; }
+        .wrapper { max-width: 900px; margin: auto; background: #fff; padding: 40px; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        h1 { text-align: center; color: #1a2a3a; border-bottom: 2px solid #eee; padding-bottom: 15px; }
+        .author { text-align: center; color: #7f8c8d; font-size: 1.1em; margin-bottom: 30px; }
+        .section-box { background: #fdfdfd; border-left: 5px solid #3498db; padding: 20px; margin-bottom: 35px; border-radius: 0 8px 8px 0; }
+        #map { height: 500px; width: 100%; border-radius: 12px; margin-bottom: 15px; border: 1px solid #ddd; }
+        .chart-container { position: relative; height: 700px; width: 100%; margin-bottom: 15px; }
+        .analysis-text { background: #f1f8ff; padding: 15px; border-radius: 8px; font-size: 0.95em; color: #34495e; border: 1px dashed #3498db; }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <h1>臺灣遊蕩犬分析</h1>
+    <div class="author">作者：劉晶沛</div>
+
+    <div class="section-box">
+        <strong>前言：</strong><br>
+        本網頁致力於呈現 113 年臺灣各縣市遊蕩犬分布現況，藉由數據視覺化探討動物保護與社區安全之平衡。理解遊蕩犬的區域特徵，不僅有助於政府精準配置絕育與管理資源，更能提升社會對動物福利議題的科學認知。本數據核心來源為「農業部動物保護資訊網」113 年調查結果，人口基數參考內政部 112 年 12 月統計。全國遊蕩犬總數估計為 141,584 隻，掌握這些關鍵指標，對於建構人犬和諧的社會具有深遠的參考價值。
+    </div>
+
+    <h2>一、各縣市遊蕩犬估計數：互動熱點地圖</h2>
+    <div id="map"></div>
+    <div class="analysis-text">
+        <strong>關鍵數字分析：</strong><br>
+        全國遊蕩犬最高峰出現在臺南市（19,990 隻）與嘉義縣（16,944 隻），兩地合計佔全國總數約 26%。數據顯示中南部縣市受地形與農耕環境影響，犬隻聚集數顯著高於北部都會區，呈現明顯的地理分布集中現象。
+    </div>
+
+    <h2 style="margin-top:50px;">二、每百人遊蕩犬數排序：互動橫條圖</h2>
+    <div class="chart-container">
+        <canvas id="dogBarChart"></canvas>
+    </div>
+    <div class="analysis-text">
+        <strong>關鍵數字分析：</strong><br>
+        以「每百人遊蕩犬數」觀察，全國平均為 0.605。前三名為臺東縣（4.04）、嘉義縣（3.50）及花蓮縣（2.20）。反映出在人口密度較低且幅員遼闊的縣市，犬隻對居民生活的潛在接觸密度遠高於臺北市（0.08）等都市區域。
+    </div>
+</div>
+
+<script>
+    // 原始數據資料 [1][2]
+    const rawData = [
+        {name: "新北市", count: 9982, per100: 0.25, lat: 25.01, lng: 121.46},
+        {name: "臺北市", count: 1908, per100: 0.08, lat: 25.03, lng: 121.56},
+        {name: "臺中市", count: 8542, per100: 0.30, lat: 24.14, lng: 120.67},
+        {name: "臺南市", count: 19990, per100: 1.07, lat: 22.99, lng: 120.22},
+        {name: "高雄市", count: 10200, per100: 0.37, lat: 22.62, lng: 120.30},
+        {name: "桃園市", count: 7893, per100: 0.34, lat: 24.99, lng: 121.30},
+        {name: "宜蘭縣", count: 1630, per100: 0.36, lat: 24.70, lng: 121.73},
+        {name: "新竹縣", count: 2396, per100: 0.41, lat: 24.83, lng: 121.01},
+        {name: "苗栗縣", count: 7403, per100: 1.38, lat: 24.56, lng: 120.82},
+        {name: "彰化縣", count: 9313, per100: 0.75, lat: 24.05, lng: 120.51},
+        {name: "南投縣", count: 9644, per100: 2.02, lat: 23.91, lng: 120.68},
+        {name: "雲林縣", count: 4934, per100: 0.75, lat: 23.70, lng: 120.43},
+        {name: "嘉義縣", count: 16944, per100: 3.50, lat: 23.45, lng: 120.25},
+        {name: "屏東縣", count: 10024, per100: 1.26, lat: 22.66, lng: 120.48},
+        {name: "臺東縣", count: 8551, per100: 4.04, lat: 22.75, lng: 121.15},
+        {name: "花蓮縣", count: 6983, per100: 2.20, lat: 23.98, lng: 121.60},
+        {name: "澎湖縣", count: 520, per100: 0.48, lat: 23.57, lng: 119.57},
+        {name: "基隆市", count: 3112, per100: 0.86, lat: 25.12, lng: 121.73},
+        {name: "新竹市", count: 516, per100: 0.11, lat: 24.81, lng: 120.96},
+        {name: "嘉義市", count: 906, per100: 0.34, lat: 23.48, lng: 120.45},
+        {name: "金門縣", count: 167, per100: 0.12, lat: 24.43, lng: 118.31},
+        {name: "連江縣", count: 26, per100: 0.19, lat: 26.15, lng: 119.93}
+    ];
+
+    // 顏色定義函式
+    function getColor(count) {
+        return count > 15000 ? '#bdc3c7' : // 佔位
+               count > 10000 ? '#e74c3c' : // 高數量 (紅色)
+               count > 5000  ? '#f39c12' : // 中數量 (橘色)
+                               '#27ae60';   // 低數量 (綠色)
+    }
+
+    // 1. 初始化地圖
+    const map = L.map('map').setView([23.7, 121], 7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+    rawData.forEach(city => {
+        L.circle([city.lat, city.lng], {
+            color: getColor(city.count),
+            fillColor: getColor(city.count),
+            fillOpacity: 0.6,
+            radius: Math.sqrt(city.count) * 450
+        }).addTo(map).bindPopup(`<b>${city.name}</b><br>估計總數：${city.count} 隻<br>每百人犬數：${city.per100}`);
+    });
+
+    // 2. 初始化橫條圖 (依 per100 排序)
+    const sortedData = [...rawData].sort((a, b) => b.per100 - a.per100);
+    const ctx = document.getElementById('dogBarChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: sortedData.map(d => d.name),
+            datasets: [{
+                label: '每百人遊蕩犬數',
+                data: sortedData.map(d => d.per100),
+                backgroundColor: sortedData.map(d => getColor(d.count)),
+                borderWidth: 1
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let d = sortedData[context.dataIndex];
+                            return ` 比例: ${d.per100} (總數: ${d.count} 隻)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
